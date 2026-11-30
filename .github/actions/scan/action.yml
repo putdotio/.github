@@ -57,10 +57,15 @@ runs:
       if: ${{ !cancelled() && steps.plan.outputs.workflows == 'true' }}
       shell: bash
       run: |
+        actionlint_args=(
+          -color
+          -ignore 'label "ubuntu-26\.04(-arm)?" is unknown'
+          -ignore 'unexpected key "queue" for "concurrency" section'
+        )
         if [ "$RUNNER_OS" = Linux ]; then
           docker run --rm --network none -v "$PWD:/repo:ro" --workdir /repo \
             rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
-            -color
+            "${actionlint_args[@]}"
         else
           shellcheck="$("$GITHUB_ACTION_PATH/install.sh" shellcheck \
             ARM64 koalaman/shellcheck@v0.11.0 'shellcheck-v{version}.darwin.aarch64.tar.xz' sha256:56affdd8de5527894dca6dc3d7e0a99a873b0f004d7aabc30ae407d3f48b0a79 \
@@ -75,7 +80,7 @@ runs:
           export PYTHONPATH="$pyflakes"
           version="$(python3 "$pyflakes/bin/pyflakes" --version)"
           echo "pyflakes: PyCQA/pyflakes $version, commit $(git -C "$pyflakes" rev-parse HEAD)" >&2
-          "$actionlint" -color -shellcheck="$shellcheck" -pyflakes="python3 '$pyflakes/bin/pyflakes'"
+          "$actionlint" "${actionlint_args[@]}" -shellcheck="$shellcheck" -pyflakes="python3 '$pyflakes/bin/pyflakes'"
         fi
     - name: Audit workflows with Zizmor
       if: ${{ !cancelled() && steps.plan.outputs.workflows == 'true' }}
