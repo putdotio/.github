@@ -12,7 +12,7 @@ while [ "$#" -ge 4 ]; do
     asset=${3//\{version\}/${tag##*v}}
     dir="$RUNNER_TEMP/$tool-$tag"
     mkdir -p "$dir"
-    curl -fsSL --retry 3 -o "$dir/$asset" "https://github.com/$repo/releases/download/$tag/$asset"
+    curl -fsSL --retry 3 --retry-all-errors -o "$dir/$asset" "https://github.com/$repo/releases/download/$tag/$asset"
     if ! printf '%s  %s\n' "$sum" "$dir/$asset" | shasum -a 256 -c --status; then
       echo "$tool: $asset does not match its pinned sha256" >&2
       exit 1
