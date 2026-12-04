@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "put.io frontend Renovate policy: the uinaf shared policy, with Renovate merging through its own automerge because put.io repos lack GitHub auto-merge and branch protection.",
+  "description": "put.io shared Renovate policy with Renovate-managed automerge.",
   "extends": ["github>uinaf/.github:renovate-config"],
   "platformAutomerge": false
 }

@@ -138,13 +138,11 @@ repositories.
 Each scanner and linter runs at one pinned version on every runner: an image
 digest on Linux, a sha256-checked release archive on macOS.
 
-Dependabot updates none of them
-([caveats](https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot/supported-ecosystems-and-repositories#github-actions)),
-so an upgrade moves every pin of the tool in one commit: the image tag and
-digest, and the release tag and each macOS asset's sha256
-(`gh release view <tag> -R <owner>/<repo> --json assets` lists them).
-pyflakes publishes no release archives, so its pin is the commit its tag names
-(`git ls-remote https://github.com/PyCQA/pyflakes 'refs/tags/<tag>^{}'`).
+Renovate does not update these pins, so an upgrade moves every pin of the tool
+in one commit: the image tag and digest, and the release tag and each macOS
+asset's sha256 (`gh release view <tag> -R <owner>/<repo> --json assets` lists
+them). pyflakes publishes no release archives, so its pin is the commit its tag
+names (`git ls-remote https://github.com/PyCQA/pyflakes 'refs/tags/<tag>^{}'`).
 `mise run verify` fails when one tool's pins name different versions.
 
 ## Verify
@@ -155,4 +153,5 @@ mise run verify
 ```
 
 `pnpm exec oxfmt '**/*.md'` fixes Markdown formatting. CI runs the same task
-and both actions ([`verify.yml`](.github/workflows/verify.yml)).
+and `actions/links` and `actions/scan`
+([`verify.yml`](.github/workflows/verify.yml)).
