@@ -1,8 +1,8 @@
 {
   "private": true,
-  "packageManager": "pnpm@12.25.1",
+  "packageManager": "pnpm@12.26.0",
   "devDependencies": {
     "oxfmt": "0.81.0",
-    "renovate": "45.6.4"
+    "renovate": "45.12.1"
   }
 }
