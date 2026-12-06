@@ -3,6 +3,6 @@
   "packageManager": "pnpm@12.26.0",
   "devDependencies": {
     "oxfmt": "0.81.0",
-    "renovate": "45.12.1"
+    "renovate": "45.15.3"
   }
 }
