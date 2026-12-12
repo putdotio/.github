@@ -55,10 +55,7 @@ on:
         description: >-
           Private key of the putio-ci App. Pass it by name; the value
           that reaches this job is the caller's release Environment secret.
-        required: false
-      PUTIO_RELEASE_BOT_PRIVATE_KEY:
-        description: Legacy name accepted for callers pinned before the putio-ci rename.
-        required: false
+        required: true
 
 permissions: {}
 
@@ -105,8 +102,8 @@ jobs:
         id: release-bot
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID || vars.PUTIO_RELEASE_BOT_CLIENT_ID }}
-          private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY || secrets.PUTIO_RELEASE_BOT_PRIVATE_KEY }}
+          client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
