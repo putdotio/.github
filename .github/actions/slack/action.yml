@@ -1,0 +1,69 @@
+name: Slack message
+description: Send one plain-text message from a trusted workflow.
+inputs:
+  bot-token:
+    description: Slack bot token with chat:write, supplied from a secret.
+    required: true
+  channel-id:
+    description: Slack channel ID where the bot is a member.
+    required: true
+  text:
+    description: Plain message and accessible fallback for blocks.
+    required: true
+  title:
+    description: Optional heading.
+    required: false
+  status:
+    description: Optional status label.
+    required: false
+  link:
+    description: Additional HTTPS URL.
+    required: false
+  thread-ts:
+    description: Timestamp of the parent message.
+    required: false
+  blocks:
+    description: JSON array of plain_text sections, headers and dividers.
+    required: false
+outputs:
+  delivered:
+    description: True only when Slack confirmed the message.
+    value: ${{ steps.confirm.outputs.delivered || 'false' }}
+  ts:
+    description: Slack message timestamp on success.
+    value: ${{ steps.confirm.outputs.ts }}
+runs:
+  using: composite
+  steps:
+    - id: prepare
+      shell: bash
+      env:
+        BOT_TOKEN: ${{ inputs.bot-token }}
+        CHANNEL_ID: ${{ inputs.channel-id }}
+        TEXT: ${{ inputs.text }}
+        TITLE: ${{ inputs.title }}
+        STATUS: ${{ inputs.status }}
+        LINK: ${{ inputs.link }}
+        THREAD_TS: ${{ inputs.thread-ts }}
+        BLOCKS: ${{ inputs.blocks }}
+      run: node "$GITHUB_ACTION_PATH/prepare.mjs"
+    - id: send
+      uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
+      with:
+        method: chat.postMessage
+        token: ${{ inputs.bot-token }}
+        payload: ${{ steps.prepare.outputs.payload }}
+        payload-templated: "false"
+        retries: "0"
+        errors: "false"
+    - id: confirm
+      shell: bash
+      env:
+        OK: ${{ steps.send.outputs.ok }}
+        TS: ${{ steps.send.outputs.ts }}
+      run: |
+        if [[ "$OK" != true || ! "$TS" =~ ^[0-9]{10,}\.[0-9]{6}$ ]]; then
+          echo '::error::Slack delivery unconfirmed. Inspect the channel before resending.'
+          exit 1
+        fi
+        printf 'delivered=true\nts=%s\n' "$TS" >> "$GITHUB_OUTPUT"
