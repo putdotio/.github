@@ -19,8 +19,9 @@ exit "$status"
 [tasks.verify]
 description = "Lint and audit the shared workflows, validate the Renovate presets and check Markdown formatting"
 depends = ["verify-pins"]
-sources = [".github/**/*.yml", "**/*.md", "renovate*.json"]
+sources = [".github/**/*.yml", ".github/actions/slack/*.mjs", "**/*.md", "renovate*.json"]
 run = '''
+node --test .github/actions/slack/*.test.mjs
 actionlint
 token="${GH_TOKEN:-$(gh auth token)}" || exit 1
 GH_TOKEN="$token" zizmor .github/workflows .github/actions

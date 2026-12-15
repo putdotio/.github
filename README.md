@@ -133,6 +133,65 @@ stored. Its federation IDs are input defaults:
 none is a secret, and GitHub Free hides organization variables from private
 repositories.
 
+## actions/slack
+
+[`actions/slack`](.github/actions/slack/action.yml) posts once with a bot that
+has `chat:write` and belongs to the destination channel. Use a trusted job on
+a protected ref with Bash and Node 24 or newer. Pass the bot token as a GitHub
+secret and the channel ID as a variable. Keep both out of message content.
+No checkout or GitHub token permissions are needed.
+
+Notify only on failure and keep the original job result:
+
+```yaml
+notify:
+  needs: verify
+  if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+  runs-on: ubuntu-latest
+  permissions: {}
+  timeout-minutes: 2
+  steps:
+    - id: notice
+      continue-on-error: true
+      uses: putdotio/.github/.github/actions/slack@<commit> # vX.Y.Z
+      with:
+        bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+        channel-id: ${{ vars.SLACK_CHANNEL_ID }}
+        title: Verification
+        status: Failed
+        text: Check the failed job in this run.
+    - if: steps.notice.outcome == 'failure'
+      run: echo '::warning::Check Slack before sending another notification.'
+```
+
+To reply in the same job, use the parent message's `ts`:
+
+```yaml
+- if: steps.notice.outputs.delivered == 'true'
+  uses: putdotio/.github/.github/actions/slack@<commit> # vX.Y.Z
+  with:
+    bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+    channel-id: ${{ vars.SLACK_CHANNEL_ID }}
+    thread-ts: ${{ steps.notice.outputs.ts }}
+    text: Investigation started.
+```
+
+The action adds repository, ref, SHA and run URL. `link` adds an HTTPS URL.
+Supply `text` even with `blocks`: screen readers and notifications use it.
+Keep the complete escaped message within 4,000 characters. `blocks` accepts
+a JSON array of up to 49 dividers or sections and headers with only
+`{"type":"plain_text","text":"..."}` as their `text` object. The action
+adds a context section. Send public-safe text only: debug logs include payloads.
+
+Invalid inputs, Slack errors and missing confirmation fail the step.
+`delivered` is `true` only with a confirmed timestamp. A timeout can follow
+a successful post. Inspect the channel before retrying.
+
+To test a pin change, set `SLACK_ACTION_CHECKOUT` to the absolute path of a
+clean checkout of the pinned [Slack action](https://github.com/slackapi/slack-github-action)
+and run `node --test .github/actions/slack/slack.test.mjs`. The test replaces
+`fetch` and disables network access for the bundle.
+
 ## Pinned versions
 
 Each scanner and linter runs at one pinned version on every runner: an image
