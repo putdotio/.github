@@ -1,0 +1,59 @@
+name: Native delivery notification
+description: Announce a confirmed native delivery or a nightly failure.
+inputs:
+  event:
+    required: true
+    description: nightly-ready, candidate-ready, release-live or failure
+  platform:
+    required: true
+    description: Apple or Android
+  version:
+    required: false
+    description: Marketing version, required for successful deliveries
+  build:
+    required: false
+    description: Apple build number or Android mobile / TV code pair
+  commit:
+    required: false
+    description: Full source SHA, required when the workflow runs on a different commit
+  notes:
+    required: false
+    description: Public-safe tester notes
+  stage:
+    required: false
+    description: Failed nightly stage (eligibility, notes or distribution)
+  bot-token:
+    required: true
+    description: Slack bot token
+  channel-id:
+    required: true
+    description: Destination Slack channel
+outputs:
+  delivered:
+    description: True only after Slack confirms the post
+    value: ${{ steps.send.outputs.delivered || 'false' }}
+  ts:
+    description: Confirmed Slack timestamp
+    value: ${{ steps.send.outputs.ts }}
+runs:
+  using: composite
+  steps:
+    - id: render
+      shell: bash
+      env:
+        EVENT: ${{ inputs.event }}
+        PLATFORM: ${{ inputs.platform }}
+        VERSION: ${{ inputs.version }}
+        BUILD: ${{ inputs.build }}
+        NOTES: ${{ inputs.notes }}
+        STAGE: ${{ inputs.stage }}
+      run: node "$GITHUB_ACTION_PATH/message.mjs"
+    - id: send
+      uses: putdotio/.github/.github/actions/slack@5c21d682802bf9366b5eb15d278b87f7112b98a6 # v3.3.0
+      with:
+        bot-token: ${{ inputs.bot-token }}
+        channel-id: ${{ inputs.channel-id }}
+        commit: ${{ inputs.commit }}
+        title: ${{ fromJSON(steps.render.outputs.message).title }}
+        text: ${{ fromJSON(steps.render.outputs.message).text }}
+        status: ${{ fromJSON(steps.render.outputs.message).status }}

@@ -133,6 +133,37 @@ stored. Its federation IDs are input defaults:
 none is a secret, and GitHub Free hides organization variables from private
 repositories.
 
+## actions/notify
+
+Use [notify](.github/actions/notify/action.yml) for Apple and Android delivery.
+The caller verifies both artifacts, chooses the destination and passes the
+receipt. Run it only on a new confirmation, never on a dry run or a skip.
+
+```yaml
+- uses: putdotio/.github/.github/actions/notify@<commit> # vX.Y.Z
+  with:
+    event: nightly-ready
+    platform: Apple
+    version: ${{ needs.delivery.outputs.version }}
+    build: ${{ needs.delivery.outputs.build }}
+    commit: ${{ needs.delivery.outputs.sha }}
+    notes: ${{ needs.delivery.outputs.notes }}
+    bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+    channel-id: ${{ vars.SLACK_CHANNEL_ID }}
+```
+
+Use `nightly-ready` or `candidate-ready` for tester access. Only pass
+public-safe notes. The message includes up to three short highlights.
+Use `release-live` after the store confirms public release of both artifacts,
+never on submission. Use the artifact SHA even if main moved.
+Pass Android codes as `4000001 / 4000002` (mobile first).
+For a nightly `failure`, supply `stage` (`eligibility`, `notes` or
+`distribution`) and omit unknown build details. Inspect Slack before retrying
+a notification. Never repeat a store operation to repair a message.
+
+Preview all eight messages offline with `node .github/actions/notify/preview.mjs`.
+The [Slack transport](#actionsslack) owns links, escaping and delivery confirmation.
+
 ## actions/slack
 
 [`actions/slack`](.github/actions/slack/action.yml) posts once with a bot that
