@@ -3,7 +3,7 @@
   "packageManager": "pnpm@12.29.0",
   "devDependencies": {
     "oxfmt": "0.83.0",
-    "renovate": "45.34.3",
+    "renovate": "45.35.2",
     "yaml": "2.9.1"
   }
 }
