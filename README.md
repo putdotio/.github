@@ -180,6 +180,8 @@ Use `title` for the bold outcome, `text` for one sentence explaining the failure
 and `status` for known build details. The context line links the seven-character
 SHA to the exact commit and **View workflow** to the run. `link` adds an HTTPS
 **Details** link. Caller text stays literal.
+For a later release or recovery, pass the full `commit` from the verified
+artifact receipt. **View workflow** still opens the confirming run.
 Supply `text` even with `blocks`: screen readers and notifications use it.
 Keep the complete escaped message within 4,000 characters. `blocks` accepts
 a JSON array of up to 49 dividers or sections and headers with only

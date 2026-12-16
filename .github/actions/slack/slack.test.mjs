@@ -83,6 +83,16 @@ test("only generated links use markup and the fallback stays readable", (t) => {
   assert.equal(payload(t).blocks[1].elements.length, 1);
 });
 
+test("a later confirmation links the delivered commit and the confirming run", (t) => {
+  const commit = "a".repeat(40);
+  const message = payload(t, { commit });
+  assert.match(message.text, /aaaaaaa$/);
+  assert.equal(
+    message.blocks[1].elements[0].text,
+    `<https://github.com/example/project/commit/${commit}|aaaaaaa> · <https://github.com/example/project/actions/runs/42|View workflow>`,
+  );
+});
+
 test("threaded blocks retain a plain fallback and visible context", (t) => {
   const block = { type: "section", text: { type: "plain_text", text: "<!here>" } };
   const message = payload(t, {
@@ -106,6 +116,8 @@ test("invalid inputs never produce a request", (t) => {
     { text: " " },
     { "channel-id": "#general" },
     { link: "javascript:alert(1)" },
+    { commit: "abcdef0" },
+    { commit: `${sha}|other>` },
     { link: "https://example.org/|spoof" },
     { "thread-ts": `${ts}\nok=true` },
     { blocks: "{" },
