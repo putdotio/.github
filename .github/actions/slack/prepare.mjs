@@ -10,7 +10,6 @@ const {
   THREAD_TS,
   BLOCKS,
   GITHUB_REPOSITORY,
-  GITHUB_REF,
   GITHUB_SHA,
   GITHUB_SERVER_URL,
   GITHUB_RUN_ID,
@@ -48,16 +47,31 @@ if (!TEXT?.trim()) invalid("text");
 if (THREAD_TS && !/^\d{10,}\.\d{6}$/.test(THREAD_TS)) invalid("thread-ts");
 if (
   LINK &&
-  (!/^https:\/\/[^\s<>\\]+$/i.test(LINK) ||
+  (!/^https:\/\/[^\s<>\\|]+$/i.test(LINK) ||
     !URL.canParse(LINK) ||
     new URL(LINK).username ||
     new URL(LINK).password)
 )
   invalid("link");
 
-const run = `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`;
-const context = [LINK, `${GITHUB_REPOSITORY} ${GITHUB_REF} ${GITHUB_SHA}`, run];
-const lines = [TITLE, STATUS, TEXT, ...context].filter(Boolean);
+if (!/^[a-f0-9]{40}$/.test(GITHUB_SHA) || !/^\d+$/.test(GITHUB_RUN_ID)) invalid("run");
+if (
+  !/^[\w.-]+\/[\w.-]+$/.test(GITHUB_REPOSITORY) ||
+  !/^https:\/\/[\w.-]+(:\d+)?$/.test(GITHUB_SERVER_URL)
+)
+  invalid("repository");
+const repo = `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}`;
+const sha = GITHUB_SHA.slice(0, 7);
+const links = [
+  `<${repo}/commit/${GITHUB_SHA}|${sha}>`,
+  `<${repo}/actions/runs/${GITHUB_RUN_ID}|View workflow>`,
+  LINK && `<${plain(LINK)}|Details>`,
+]
+  .filter(Boolean)
+  .join(" · ");
+const metadata = [BLOCKS && TITLE, STATUS].filter(Boolean).join(" · ");
+if (links.length > 3000 || plain(metadata).length > 2998) invalid("context");
+const lines = [TITLE, TEXT, [STATUS, sha].filter(Boolean).join(" · ")].filter(Boolean);
 const payload = {
   channel: CHANNEL_ID,
   text: plain(lines.join("\n")),
@@ -75,12 +89,17 @@ if (BLOCKS) {
     invalid("blocks");
   }
   if (!Array.isArray(blocks) || !blocks.length || blocks.length > 49) invalid("blocks");
-  const footer = [TITLE, STATUS, ...context].filter(Boolean).join("\n");
-  payload.blocks = [
-    ...blocks.map(block),
-    block({ type: "section", text: { type: "plain_text", text: footer } }),
-  ];
+  payload.blocks = blocks.map(block);
+} else {
+  const elements = [];
+  if (TITLE) elements.push({ type: "text", text: TITLE, style: { bold: true } });
+  elements.push({ type: "text", text: TITLE ? `\n${TEXT}` : TEXT });
+  payload.blocks = [{ type: "rich_text", elements: [{ type: "rich_text_section", elements }] }];
 }
+const context = [];
+if (metadata) context.push({ type: "plain_text", text: `${plain(metadata)} ·` });
+context.push({ type: "mrkdwn", verbatim: true, text: links });
+payload.blocks.push({ type: "context", elements: context });
 if (payload.text.length > 4000) invalid("text including context");
 const json = JSON.stringify(payload);
 if (Buffer.byteLength(json) > 100000) invalid("payload size");
