@@ -10,7 +10,7 @@ const {
   THREAD_TS,
   BLOCKS,
   GITHUB_REPOSITORY,
-  GITHUB_SHA,
+  SOURCE_COMMIT,
   GITHUB_SERVER_URL,
   GITHUB_RUN_ID,
 } = process.env;
@@ -54,16 +54,17 @@ if (
 )
   invalid("link");
 
-if (!/^[a-f0-9]{40}$/.test(GITHUB_SHA) || !/^\d+$/.test(GITHUB_RUN_ID)) invalid("run");
+const commit = SOURCE_COMMIT || process.env.GITHUB_SHA;
+if (!/^[a-f0-9]{40}$/.test(commit) || !/^\d+$/.test(GITHUB_RUN_ID)) invalid("run");
 if (
   !/^[\w.-]+\/[\w.-]+$/.test(GITHUB_REPOSITORY) ||
   !/^https:\/\/[\w.-]+(:\d+)?$/.test(GITHUB_SERVER_URL)
 )
   invalid("repository");
 const repo = `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}`;
-const sha = GITHUB_SHA.slice(0, 7);
+const sha = commit.slice(0, 7);
 const links = [
-  `<${repo}/commit/${GITHUB_SHA}|${sha}>`,
+  `<${repo}/commit/${commit}|${sha}>`,
   `<${repo}/actions/runs/${GITHUB_RUN_ID}|View workflow>`,
   LINK && `<${plain(LINK)}|Details>`,
 ]

@@ -16,6 +16,9 @@ inputs:
   status:
     description: Optional plain metadata before the commit and workflow links.
     required: false
+  commit:
+    description: Full source commit for the artifact. Defaults to the workflow SHA.
+    required: false
   link:
     description: Additional HTTPS URL.
     required: false
@@ -43,6 +46,7 @@ runs:
         TEXT: ${{ inputs.text }}
         TITLE: ${{ inputs.title }}
         STATUS: ${{ inputs.status }}
+        SOURCE_COMMIT: ${{ inputs.commit }}
         LINK: ${{ inputs.link }}
         THREAD_TS: ${{ inputs.thread-ts }}
         BLOCKS: ${{ inputs.blocks }}
