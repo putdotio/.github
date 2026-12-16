@@ -11,10 +11,10 @@ inputs:
     description: Plain message and accessible fallback for blocks.
     required: true
   title:
-    description: Optional heading.
+    description: Bold heading, or context label with custom blocks.
     required: false
   status:
-    description: Optional status label.
+    description: Optional plain metadata before the commit and workflow links.
     required: false
   link:
     description: Additional HTTPS URL.

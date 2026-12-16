@@ -157,8 +157,8 @@ notify:
       with:
         bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
         channel-id: ${{ vars.SLACK_CHANNEL_ID }}
-        title: Verification
-        status: Failed
+        title: 🔴 Verification failed
+        status: Linux · Node 24
         text: Check the failed job in this run.
     - if: steps.notice.outcome == 'failure'
       run: echo '::warning::Check Slack before sending another notification.'
@@ -176,12 +176,16 @@ To reply in the same job, use the parent message's `ts`:
     text: Investigation started.
 ```
 
-The action adds repository, ref, SHA and run URL. `link` adds an HTTPS URL.
+Use `title` for the bold outcome, `text` for one sentence explaining the failure
+and `status` for known build details. The context line links the seven-character
+SHA to the exact commit and **View workflow** to the run. `link` adds an HTTPS
+**Details** link. Caller text stays literal.
 Supply `text` even with `blocks`: screen readers and notifications use it.
 Keep the complete escaped message within 4,000 characters. `blocks` accepts
 a JSON array of up to 49 dividers or sections and headers with only
 `{"type":"plain_text","text":"..."}` as their `text` object. The action
-adds a context section. Send public-safe text only: debug logs include payloads.
+puts `title` in the context line when using custom blocks.
+Send public-safe text only: debug logs include payloads.
 
 Invalid inputs, Slack errors and missing confirmation fail the step.
 `delivered` is `true` only with a confirmed timestamp. A timeout can follow

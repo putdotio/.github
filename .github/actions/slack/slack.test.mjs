@@ -15,6 +15,7 @@ const inputs = {
   text: 'first & "second"\n$(exit 1) `${{ secrets.NAME }}` <!channel> <@USER>',
 };
 const ts = "1700000000.000001";
+const sha = "0123456789abcdef".repeat(2) + "01234567";
 
 function step(t, step, values) {
   const dir = mkdtempSync(join(tmpdir(), "slack-"));
@@ -34,7 +35,7 @@ function step(t, step, values) {
       GITHUB_OUTPUT: output,
       GITHUB_REPOSITORY: "example/project",
       GITHUB_REF: "refs/heads/<!here>",
-      GITHUB_SHA: "abcdef",
+      GITHUB_SHA: sha,
       GITHUB_SERVER_URL: "https://github.com",
       GITHUB_RUN_ID: "42",
       ...env,
@@ -52,15 +53,34 @@ function payload(t, extra) {
   return JSON.parse(result.data.slice("payload=".length));
 }
 
-test("multiline data stays literal and includes the exact run", (t) => {
-  assert.deepEqual(payload(t), {
-    channel: inputs["channel-id"],
-    text: 'first &amp; "second"\n$(exit 1) `${{ secrets.NAME }}` &lt;!channel&gt; &lt;@USER&gt;\nexample/project refs/heads/&lt;!here&gt; abcdef\nhttps://github.com/example/project/actions/runs/42',
-    mrkdwn: false,
-    link_names: false,
-    unfurl_links: false,
-    unfurl_media: false,
-  });
+test("only generated links use markup and the fallback stays readable", (t) => {
+  const title = "🔴 Check failed";
+  const status = "Starfield · 3.0.0 (482)";
+  const message = payload(t, { title, status });
+  const [body, context] = message.blocks;
+  assert.equal(body.type, "rich_text");
+  assert.deepEqual(body.elements[0].elements, [
+    { type: "text", text: title, style: { bold: true } },
+    { type: "text", text: `\n${inputs.text}` },
+  ]);
+  assert.equal(context.type, "context");
+  assert.deepEqual(context.elements, [
+    { type: "plain_text", text: `${status} ·` },
+    {
+      type: "mrkdwn",
+      verbatim: true,
+      text: `<https://github.com/example/project/commit/${sha}|0123456> · <https://github.com/example/project/actions/runs/42|View workflow>`,
+    },
+  ]);
+  assert.match(message.text, /^🔴 Check failed\nfirst .*second/);
+  assert.match(
+    message.text,
+    /&lt;!channel&gt; &lt;@USER&gt;\nStarfield · 3.0.0 \(482\) · 0123456$/,
+  );
+  assert.doesNotMatch(message.text, /https:|refs\//);
+  for (const key of ["mrkdwn", "link_names", "unfurl_links", "unfurl_media"])
+    assert.equal(message[key], false);
+  assert.equal(payload(t).blocks[1].elements.length, 1);
 });
 
 test("threaded blocks retain a plain fallback and visible context", (t) => {
@@ -74,11 +94,9 @@ test("threaded blocks retain a plain fallback and visible context", (t) => {
   });
   assert.equal(message.thread_ts, ts);
   assert.equal(message.blocks[0].text.text, "&lt;!here&gt;");
-  assert.match(
-    message.blocks[1].text.text,
-    /Check\nFailed\nhttps:\/\/example.org\nexample\/project/,
-  );
-  assert.match(message.text, /^Check\nFailed\nfirst .*second/);
+  assert.equal(message.blocks[1].elements[0].text, "Check · Failed ·");
+  assert.match(message.blocks[1].elements[1].text, /<https:\/\/example.org\|Details>/);
+  assert.match(message.text, /^Check\nfirst .*second/);
 });
 
 test("invalid inputs never produce a request", (t) => {
@@ -88,6 +106,7 @@ test("invalid inputs never produce a request", (t) => {
     { text: " " },
     { "channel-id": "#general" },
     { link: "javascript:alert(1)" },
+    { link: "https://example.org/|spoof" },
     { "thread-ts": `${ts}\nok=true` },
     { blocks: "{" },
     { blocks: "{}" },
@@ -126,7 +145,8 @@ test("pinned Slack transport sends once", { skip: !checkout }, (t) => {
   assert.equal(send.uses, `slackapi/slack-github-action@${revision}`);
   const message = payload(t, {
     "thread-ts": ts,
-    blocks: '[{"type":"section","text":{"type":"plain_text","text":"<!channel>"}}]',
+    title: "🔴 Check failed",
+    status: "Build 42",
   });
   const dir = mkdtempSync(join(tmpdir(), "transport-"));
   t.after(() => rmSync(dir, { recursive: true }));
