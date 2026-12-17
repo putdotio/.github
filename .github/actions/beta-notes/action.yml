@@ -31,7 +31,7 @@ inputs:
     required: false
     default: auto
   models:
-    description: Ordered Chat Completions routes for auto, separated by commas or whitespace.
+    description: Ordered Console routes for auto, separated by commas or whitespace.
     required: false
     default: ""
   opencode-client-id:

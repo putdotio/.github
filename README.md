@@ -131,8 +131,12 @@ that generate notes. Set `OPENCODE_CLIENT_ID` to the Console key ID. The action
 exchanges a GitHub token for an hour of access. If you supply a client ID,
 the action ignores `opencode-api-key` even when the exchange fails.
 Keep vendor keys in [Console connections](https://opencode.ai/docs/console/api/providers/).
-List Chat Completions routes in preference order, for example
-`conn_first/cloud-model,conn_second/vendor-model,opencode/gpt-6-luna`.
+List routes in preference order, for example
+`conn_first/cloud-model,messages:conn_second/claude-haiku-4-5,opencode/gpt-6-luna`.
+Prefix Anthropic Messages routes with `messages:`. Other routes use Chat
+Completions. Each connection has its own ID, so you can list the same model
+on multiple connections. The action tries the next route on network errors,
+HTTP errors, incomplete responses or unusable notes.
 Replace each connection and model with its Console ID. Include a paid Console
 route only if you authorize that spend.
 
