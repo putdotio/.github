@@ -103,16 +103,13 @@ It runs offline, so web links are not checked. Mark vendored paths
 
 ## actions/beta-notes
 
-[`actions/beta-notes`](.github/actions/beta-notes/action.yml) writes tester
-notes for a beta build. Claude reads the pull requests and code changed since
-a base build, usually the last store release, and returns short bullets, one
-per line:
+[`actions/beta-notes`](.github/actions/beta-notes/action.yml) accepts hand-written
+`notes` or summarizes filtered feature, fix and performance titles since `base`
+or the last matching tag. Use Node 22 or later on a trusted branch.
 
 ```yaml
 permissions:
   contents: read
-  pull-requests: read
-  id-token: write # workload identity federation
 steps:
   - uses: actions/checkout@<commit>
     with:
@@ -122,16 +119,23 @@ steps:
     uses: putdotio/.github/.github/actions/beta-notes@<commit> # vX.Y.Z
     with:
       app: put.io for Apple TV
-      tag-pattern: apple-tv-v* # release tags
+      tag-pattern: apple-tv-v*
+      opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+      models: ${{ vars.BETA_NOTES_MODELS }}
 ```
 
-A Claude failure, an empty list, or a missing base build gives `fallback`; a
-beta never waits on Claude. Set `max-length: 500` for Google Play.
+Use a models-only [OpenCode service account](https://opencode.ai/docs/console/api/#service-accounts).
+Keep vendor keys in [Console connections](https://opencode.ai/docs/console/api/providers/).
+List Chat Completions routes in preference order, for example
+`conn_first/cloud-model,conn_second/vendor-model,opencode/gpt-6-luna`.
+Replace each connection and model with its Console ID. Include a paid Console
+route only if you authorize that spend.
 
-The action authenticates through workload identity federation, so no key is
-stored. Its federation IDs are input defaults:
-none is a secret, and GitHub Free hides organization variables from private
-repositories.
+`model: auto` tries up to five distinct routes, once each. Set `model` to one
+route to disable failover. Only the app name and filtered titles accompany the
+prompt. With no key, no routes or failed requests, the action uses the titles.
+An empty selection or missing base gives `fallback`. Set `max-length: 500`
+for Google Play. Hand-written notes pass through unchanged.
 
 ## actions/notify
 

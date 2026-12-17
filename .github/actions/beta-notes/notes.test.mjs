@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { notes, titles } from "./notes.mjs";
+
+const env = {
+  APP: "Phone", MAX_LENGTH: "500", FALLBACK: "Nothing new",
+  OPENCODE_API_KEY: "fixture", MODELS: "conn_first/cloud:latest,conn_next/vendor/model,opencode/gpt-6-luna",
+};
+const range = () => ["Keep the last subtitle"];
+const answer = bullets => Response.json({ choices: [{ message: { content: JSON.stringify({ bullets }) } }] });
+
+test("manual notes and empty ranges make no inference calls", async t => {
+  const request = t.mock.method(globalThis, "fetch", () => assert.fail());
+  assert.equal((await notes({ ...env, NOTES: "Try this" }, () => assert.fail())).text, "Try this");
+  assert.equal((await notes(env, () => [])).text, env.FALLBACK);
+  assert.equal(request.mock.callCount(), 0);
+});
+
+test("auto follows configured order on quota and throttling errors", async t => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push([url, body.model, init.redirect, init.headers.Authorization]);
+    return calls.length < 3 ? new Response("sensitive", { status: calls.length === 1 ? 402 : 429 }) :
+      answer(["- Resume with the same subtitles.", "Resume with the same subtitles"]);
+  });
+  const warnings = t.mock.method(console, "warn", () => {});
+  assert.deepEqual(await notes(env, range), { source: "opencode", text: "- Resume with the same subtitles" });
+  assert.deepEqual(calls, [
+    ["https://opencode.ai/inference/custom/conn_first/chat/completions", "cloud:latest", "error", "Bearer fixture"],
+    ["https://opencode.ai/inference/custom/conn_next/chat/completions", "vendor/model", "error", "Bearer fixture"],
+    ["https://opencode.ai/inference/openai/v1/chat/completions", "gpt-6-luna", "error", "Bearer fixture"],
+  ]);
+  assert.doesNotMatch(JSON.stringify(warnings.mock.calls.map(c => c.arguments)), /sensitive|fixture/);
+});
+
+test("explicit route cannot spill to paid models or redirect the key", async t => {
+  const request = t.mock.method(globalThis, "fetch", async () => answer(["See https://invalid.example"]));
+  for (const MODEL of ["conn_first/cloud", "https://invalid.example/model", "conn_x/../other"]) {
+    assert.equal((await notes({ ...env, MODEL }, range)).source, "titles");
+  }
+  assert.equal(request.mock.callCount(), 1);
+});
+
+test("invalid results and network failure use complete, bounded titles", async t => {
+  const responses = [new Response("bad"), answer(["hello\nworld"]), null];
+  t.mock.method(globalThis, "fetch", async () => {
+    const response = responses.shift();
+    if (!response) throw new TypeError("offline");
+    return response;
+  });
+  assert.deepEqual(await notes({ ...env, MAX_LENGTH: "12" }, () => ["Too long to fit", "Resume"]), {
+    source: "titles", text: "- Resume",
+  });
+  assert.equal(responses.length, 0);
+});
+
+test("a valid empty answer suppresses irrelevant changes", async t => {
+  t.mock.method(globalThis, "fetch", async () => answer([]));
+  assert.equal((await notes(env, range)).text, env.FALLBACK);
+});
+
+test("filter tooling, private references, and unsafe text before inference", () => {
+  assert.deepEqual(titles(["feat(tv): keep captions (#2)", "fix: keep captions (#1)", "feat(play): schedule uploads",
+    "test: no", "fix: repair nightly", "fix: @staff", "fix: reset token", "fix: internal/17", "fix: see #22",
+    "fix: hide\u202econtrol", "fix: https://invalid.example", "fix: <tag>"]), ["Keep captions"]);
+});
+
+test("a tagged checkout without credentials writes filtered squash titles", t => {
+  const cwd = mkdtempSync(join(tmpdir(), "beta-notes-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const git = (...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=test@example.org",
+    "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd });
+  git("init", "-q");
+  git("commit", "--allow-empty", "-m", "feat: old feature");
+  git("tag", "beta-1");
+  git("commit", "--allow-empty", "-m", "fix(tv): restore playback (#123)");
+  const output = join(cwd, "out");
+  execFileSync(process.execPath, [fileURLToPath(new URL("notes.mjs", import.meta.url))], {
+    cwd, env: { PATH: process.env.PATH, TAG_PATTERN: "beta-*", MAX_LENGTH: "500",
+      GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: join(cwd, "summary") },
+  });
+  assert.match(readFileSync(output, "utf8"), /^source=titles\nnotes<<([^\n]+)\n- Restore playback\n\1\n$/);
+});
