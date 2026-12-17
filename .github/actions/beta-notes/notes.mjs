@@ -75,6 +75,37 @@ async function generate(route, key, app, subjects) {
   return bullets.map(clean);
 }
 
+async function credential(env) {
+  if (!env.OPENCODE_CLIENT_ID) return env.OPENCODE_API_KEY;
+  if (!env.ACTIONS_ID_TOKEN_REQUEST_TOKEN || !env.ACTIONS_ID_TOKEN_REQUEST_URL) {
+    throw new Error("missing id-token permission");
+  }
+  const audience = "https://opencode.ai/console";
+  const url = new URL(env.ACTIONS_ID_TOKEN_REQUEST_URL);
+  url.searchParams.set("audience", audience);
+  const request = { redirect: "error", signal: AbortSignal.timeout(15000) };
+  const identity = await fetch(url, {
+    ...request, headers: { Authorization: "Bearer " + env.ACTIONS_ID_TOKEN_REQUEST_TOKEN },
+  });
+  if (!identity.ok) throw new Error("GitHub HTTP " + identity.status);
+  const { value } = await identity.json();
+  if (typeof value !== "string" || !value) throw new Error("missing identity token");
+  const response = await fetch(audience + "/auth/oauth/token", {
+    ...request, method: "POST",
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
+      subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
+      client_id: env.OPENCODE_CLIENT_ID,
+      subject_token: value,
+    }),
+  });
+  if (!response.ok) throw new Error("Console HTTP " + response.status);
+  const { access_token: key } = await response.json();
+  if (typeof key !== "string" || !key || /\s/.test(key)) throw new Error("missing access token");
+  console.log("::add-mask::" + key);
+  return key;
+}
+
 export async function notes(env, range = changes) {
   if (env.NOTES) return { source: "manual", text: env.NOTES };
   const limit = Number(env.MAX_LENGTH);
@@ -85,11 +116,16 @@ export async function notes(env, range = changes) {
   const selected = env.MODEL || "auto";
   const order = selected === "auto" ? (env.MODELS || "").split(/[,\s]+/) : [selected];
   const routes = [...new Set(order.filter(Boolean))].slice(0, 5);
+  const key = routes.length && await credential(env).catch(error => {
+    const reason = /^(?:(GitHub|Console) HTTP \d{3}|missing id-token permission)$/.test(error.message)
+      ? error.message : "exchange failed";
+    console.warn("beta-notes: OIDC " + reason);
+  });
   if (!routes.length) console.warn("beta-notes: no models configured");
-  else if (env.OPENCODE_API_KEY) {
+  else if (key) {
     for (const [index, route] of routes.entries()) {
       try {
-        const lines = await generate(route, env.OPENCODE_API_KEY, env.APP, subjects);
+        const lines = await generate(route, key, env.APP, subjects);
         if (!lines.length) return fallback;
         const text = fit(lines, limit);
         if (!text) throw new Error("invalid notes");
@@ -101,7 +137,7 @@ export async function notes(env, range = changes) {
         console.warn("beta-notes: route " + (index + 1) + ": " + reason);
       }
     }
-  } else console.warn("beta-notes: no OpenCode key");
+  } else if (!env.OPENCODE_CLIENT_ID) console.warn("beta-notes: no OpenCode key");
   const text = fit(subjects, limit);
   return text ? { source: "titles", text } : fallback;
 }
