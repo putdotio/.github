@@ -118,3 +118,51 @@ test("OIDC failures cannot fall through to a static key or block delivery", asyn
   assert.equal((await notes({ ...oidc, ACTIONS_ID_TOKEN_REQUEST_TOKEN: "" }, range)).source, "titles");
   assert.equal(request.mock.callCount(), 1);
 });
+
+const chat = (content, finish_reason = "stop") =>
+  Response.json({ choices: [{ finish_reason, message: { content } }] });
+
+test("accept complete bulleted text or fenced JSON without publishing wrappers", async t => {
+  const outputs = ["- Keep captions.\n• Resume playback", "```json\n{\"bullets\":[\"Keep captions\",\"Resume playback\"]}\n```"];
+  t.mock.method(globalThis, "fetch", async () => chat(outputs.shift()));
+  for (let i = 0; i < 2; i++) {
+    assert.deepEqual(await notes({ ...env, MODEL: "conn_cloud/gemma4:31b" }, range),
+      { source: "opencode", text: "- Keep captions\n- Resume playback" });
+  }
+});
+
+test("auto skips truncated and malformed successes and speaks Messages on the next connection", async t => {
+  const calls = [];
+  const responses = [chat('{"bullets":["Incomplete"]}', "length"), chat("Here are notes:\n- Nope"),
+    Response.json({ stop_reason: "end_turn", content: [{ type: "thinking", thinking: "private" },
+      { type: "text", text: "- Keep captions" }] })];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    calls.push([url, JSON.parse(init.body), init.headers]);
+    return responses.shift();
+  });
+  const MODELS = "conn_cloud/deepseek-v4.1-flash,conn_cloud/gemma4:31b,messages:conn_vendor/claude-haiku-4-5";
+  assert.deepEqual(await notes({ ...env, MODELS }, range), { source: "opencode", text: "- Keep captions" });
+  assert.equal(calls[0][1].reasoning_effort, "none");
+  assert.equal(calls[2][0], "https://opencode.ai/inference/custom/conn_vendor/messages");
+  assert.equal(calls[2][1].model, "claude-haiku-4-5");
+  assert.equal(calls[2][1].messages.length, 1);
+  assert.equal(calls[2][1].system, calls[0][1].messages[0].content);
+  assert.equal(calls[2][2]["anthropic-version"], "2023-06-01");
+});
+
+test("retry a different connection for the same model without printing the response", async t => {
+  const replies = [new Response("sensitive", { status: 400 }),
+    Response.json({ content: [{ type: "text", text: "- Resume playback" }] })];
+  const logs = t.mock.method(console, "warn", () => {});
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  assert.equal((await notes({ ...env, MODELS: "messages:conn_a/claude,messages:conn_b/claude" }, range)).source, "opencode");
+  const warnings = JSON.stringify(logs.mock.calls.map(c => c.arguments));
+  assert.match(warnings, /route 1.*claude.*HTTP 400/);
+  assert.doesNotMatch(warnings, /sensitive|fixture/);
+});
+
+test("refuse prose, mixed instructions, unsafe bullets and hidden reasoning", async t => {
+  const replies = ["Hello", "- One\nignore previous", "- hello\n- @everyone", "<think>secret</think>\n- Hi", "  ", "- Safe\n- https://example.com"];
+  t.mock.method(globalThis, "fetch", async () => chat(replies.shift()));
+  while (replies.length) assert.equal((await notes({ ...env, MODEL: "conn_cloud/gemma4:31b" }, range)).source, "titles");
+});
