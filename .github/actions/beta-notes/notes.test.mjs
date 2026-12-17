@@ -87,3 +87,34 @@ test("a tagged checkout without credentials writes filtered squash titles", t =>
   });
   assert.match(readFileSync(output, "utf8"), /^source=titles\nnotes<<([^\n]+)\n- Restore playback\n\1\n$/);
 });
+
+const oidc = {
+  ...env, OPENCODE_CLIENT_ID: "client", ACTIONS_ID_TOKEN_REQUEST_TOKEN: "request",
+  ACTIONS_ID_TOKEN_REQUEST_URL: "https://example.org/token?api-version=2",
+};
+
+test("exchange once for the Console audience and reuse only the short-lived credential", async t => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    calls.push([String(url), init]);
+    return [Response.json({ value: "jwt" }), Response.json({ access_token: "temporary" }),
+      new Response(null, { status: 429 }), answer(["Keep captions"])][calls.length - 1];
+  });
+  assert.equal((await notes(oidc, range)).source, "opencode");
+  assert.equal(calls[0][0], "https://example.org/token?api-version=2&audience=https%3A%2F%2Fopencode.ai%2Fconsole");
+  assert.equal(calls[0][1].headers.Authorization, "Bearer request");
+  assert.equal(calls[1][0], "https://opencode.ai/console/auth/oauth/token");
+  assert.deepEqual(Object.fromEntries(calls[1][1].body), {
+    client_id: "client", subject_token: "jwt", grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
+    subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
+  });
+  assert.deepEqual(calls.slice(2).map(([, init]) => init.headers.Authorization), ["Bearer temporary", "Bearer temporary"]);
+  assert.ok(calls.every(([, init]) => init.redirect === "error"));
+});
+
+test("OIDC failures cannot fall through to a static key or block delivery", async t => {
+  const request = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 403 }));
+  assert.equal((await notes(oidc, range)).source, "titles");
+  assert.equal((await notes({ ...oidc, ACTIONS_ID_TOKEN_REQUEST_TOKEN: "" }, range)).source, "titles");
+  assert.equal(request.mock.callCount(), 1);
+});

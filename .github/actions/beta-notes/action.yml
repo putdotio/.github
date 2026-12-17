@@ -34,6 +34,10 @@ inputs:
     description: Ordered Chat Completions routes for auto, separated by commas or whitespace.
     required: false
     default: ""
+  opencode-client-id:
+    description: OpenCode OIDC client ID. Takes precedence over opencode-api-key. Requires id-token write.
+    required: false
+    default: ""
   opencode-api-key:
     description: OpenCode Console models-only key. Without it, use filtered commit titles.
     required: false
@@ -59,5 +63,6 @@ runs:
         FALLBACK: ${{ inputs.fallback }}
         MODEL: ${{ inputs.model }}
         MODELS: ${{ inputs.models }}
+        OPENCODE_CLIENT_ID: ${{ inputs.opencode-client-id }}
         OPENCODE_API_KEY: ${{ inputs.opencode-api-key }}
       run: node "$GITHUB_ACTION_PATH/notes.mjs"

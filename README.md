@@ -110,6 +110,7 @@ or the last matching tag. Use Node 22 or later on a trusted branch.
 ```yaml
 permissions:
   contents: read
+  id-token: write
 steps:
   - uses: actions/checkout@<commit>
     with:
@@ -120,11 +121,15 @@ steps:
     with:
       app: put.io for Apple TV
       tag-pattern: apple-tv-v*
-      opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+      opencode-client-id: ${{ vars.OPENCODE_CLIENT_ID }}
       models: ${{ vars.BETA_NOTES_MODELS }}
 ```
 
 Use a models-only [OpenCode service account](https://opencode.ai/docs/console/api/#service-accounts).
+Restrict GitHub OIDC to the repository IDs, branch, workflow paths and events
+that generate notes. Set `OPENCODE_CLIENT_ID` to the Console key ID. The action
+exchanges a GitHub token for an hour of access. If you supply a client ID,
+the action ignores `opencode-api-key` even when the exchange fails.
 Keep vendor keys in [Console connections](https://opencode.ai/docs/console/api/providers/).
 List Chat Completions routes in preference order, for example
 `conn_first/cloud-model,conn_second/vendor-model,opencode/gpt-6-luna`.
