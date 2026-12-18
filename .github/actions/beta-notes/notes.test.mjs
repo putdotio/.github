@@ -149,7 +149,7 @@ test("OpenRouter uses one fixed endpoint and falls back to titles on failure", a
     assert.equal(redirect, "error");
     assert.equal(auth, "Bearer dedicated");
     assert.equal(body.model, "openrouter/auto");
-    assert.deepEqual(body.provider, { allow_fallbacks: false, data_collection: "deny" });
+    assert.deepEqual(body.provider, { data_collection: "deny" });
   }
 });
 

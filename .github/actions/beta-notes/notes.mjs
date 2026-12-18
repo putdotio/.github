@@ -70,7 +70,7 @@ function parseNotes(content) {
 const auto = {
   url: "https://openrouter.ai/api/v1/chat/completions",
   model: "openrouter/auto",
-  provider: { allow_fallbacks: false, data_collection: "deny" },
+  provider: { data_collection: "deny" },
 };
 
 function consoleRoute(route) {

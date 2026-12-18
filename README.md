@@ -111,8 +111,10 @@ or the last matching tag. Use Node 22 or later on a trusted branch.
 For OpenRouter, use a `beta-notes` environment restricted to `main`. Store a
 dedicated inference key from a BYOK-only workspace as `OPENROUTER_API_KEY`.
 Pass `openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}` and omit the
-Console inputs and `id-token` permission. The action sends filtered titles
-to `openrouter/auto` once. On failure it uses the titles directly.
+Console inputs and `id-token` permission. The action sends one request to
+`openrouter/auto`. OpenRouter can try other eligible endpoints within that
+request. Enable **BYOK-only routing** in the workspace to exclude shared
+capacity. A failed request leaves the action to use filtered titles or `fallback`.
 
 For Console OIDC, use the following configuration. An OIDC client ID takes
 precedence over static keys, including when the exchange fails.
