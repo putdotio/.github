@@ -119,8 +119,20 @@ test("OIDC failures cannot fall through to a static key or block delivery", asyn
   assert.equal(request.mock.callCount(), 1);
 });
 
-const chat = (content, finish_reason = "stop") =>
-  Response.json({ choices: [{ finish_reason, message: { content } }] });
+const chat = (content, finish_reason = "stop", model) =>
+  Response.json({ model, choices: [{ finish_reason, message: { content } }] });
+
+test("OpenRouter logs the resolved model without trusting arbitrary response text", async t => {
+  const logs = t.mock.method(console, "log", () => {});
+  const models = ["vendor/model-1.2", "vendor/model\n::warning::private", undefined];
+  t.mock.method(globalThis, "fetch", async () => chat("- Keep captions", "stop", models.shift()));
+  for (let i = 0; i < 3; i++) {
+    assert.equal((await notes({ ...env, OPENROUTER_API_KEY: "dedicated" }, range)).source, "openrouter");
+  }
+  const output = logs.mock.calls.map(call => call.arguments.join(" ")).join("\n");
+  assert.match(output, /openrouter\/auto.*vendor\/model-1\.2/);
+  assert.doesNotMatch(output, /private|dedicated|Keep captions/);
+});
 
 test("OpenRouter uses one fixed endpoint and falls back to titles on failure", async t => {
   const calls = [];

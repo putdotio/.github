@@ -67,23 +67,26 @@ function parseNotes(content) {
   return bullets.map(clean);
 }
 
+const auto = {
+  url: "https://openrouter.ai/api/v1/chat/completions",
+  model: "openrouter/auto",
+  provider: { allow_fallbacks: false, data_collection: "deny" },
+};
+
 function consoleRoute(route) {
   const match = /^(messages:)?(opencode|conn_[A-Za-z0-9_-]+)\/([A-Za-z0-9][A-Za-z0-9_.:-]*(?:\/[A-Za-z0-9][A-Za-z0-9_.:-]*)*)$/.exec(route);
-  if (!match || route.length > 180) throw new Error("invalid route");
+  if (!match || route.length > 180) return null;
   const [, messages, provider, model] = match;
   const path = provider === "opencode" ? (messages ? "anthropic/v1" : "openai/v1") : "custom/" + provider;
   const endpoint = messages ? "/messages" : "/chat/completions";
   return { url: "https://opencode.ai/inference/" + path + endpoint, messages, model };
 }
 
-async function generate(route, key, app, subjects, openrouter) {
-  const { url, messages, model } = openrouter
-    ? { url: "https://openrouter.ai/api/v1/chat/completions", model: "openrouter/auto" }
-    : consoleRoute(route);
+async function generate({ url, messages, model, provider }, key, app, subjects) {
   const system = readFileSync(new URL("prompt.md", import.meta.url), "utf8");
   const user = { role: "user", content: JSON.stringify({ app, subjects }) };
   const headers = { Authorization: "Bearer " + key, "Content-Type": "application/json" };
-  const body = { model, max_tokens: 1200 };
+  const body = { model, provider, max_tokens: 1200 };
   if (messages) {
     headers["anthropic-version"] = "2023-06-01";
     body.system = system;
@@ -92,13 +95,17 @@ async function generate(route, key, app, subjects, openrouter) {
     body.messages = [{ role: "system", content: system }, user];
     if (/^(deepseek-v4\.1-flash|gemma4:31b)$/.test(model)) body.reasoning_effort = "none";
   }
-  if (openrouter) body.provider = { allow_fallbacks: false, data_collection: "deny" };
   const response = await fetch(url, {
     method: "POST", redirect: "error", signal: AbortSignal.timeout(25000),
     headers, body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error("HTTP " + response.status);
   const result = await response.json();
+  if (provider) {
+    const id = result.model;
+    const valid = typeof id === "string" && id.length <= 180 && /^[a-z0-9_-]+\/[a-z0-9][a-z0-9_.:/-]*$/i.test(id);
+    console.log(`beta-notes: ${model} resolved to ${valid ? id : "unknown"}`);
+  }
   if (messages) {
     if (result.stop_reason && result.stop_reason !== "end_turn") throw new Error("incomplete response");
     return parseNotes(result.content?.filter(block => block.type === "text").map(block => block.text).join("\n"));
@@ -139,6 +146,28 @@ async function credential(env) {
   return key;
 }
 
+async function inference(env) {
+  const routerKey = env.OPENROUTER_API_KEY?.trim();
+  if (!env.OPENCODE_CLIENT_ID && routerKey) {
+    return { source: "openrouter", key: routerKey, routes: [auto] };
+  }
+
+  const selected = env.MODEL || "auto";
+  const order = selected === "auto" ? (env.MODELS || "").split(/[,\s]+/) : [selected];
+  const routes = [...new Set(order.filter(Boolean))].slice(0, 5).map(consoleRoute);
+  if (!routes.length) {
+    console.warn("beta-notes: no models configured");
+    return;
+  }
+  const key = await credential(env).catch(error => {
+    const reason = /^(?:(GitHub|Console) HTTP \d{3}|missing id-token permission)$/.test(error.message)
+      ? error.message : "exchange failed";
+    console.warn("beta-notes: OIDC " + reason);
+  });
+  if (key) return { source: "opencode", key, routes };
+  if (!env.OPENCODE_CLIENT_ID) console.warn("beta-notes: no OpenCode key");
+}
+
 export async function notes(env, range = changes) {
   if (env.NOTES) return { source: "manual", text: env.NOTES };
   const limit = Number(env.MAX_LENGTH);
@@ -146,34 +175,25 @@ export async function notes(env, range = changes) {
   const fallback = { source: "fallback", text: (env.FALLBACK || "Bug fixes and improvements.").slice(0, limit) };
   const subjects = range(env.BASE_REF, env.TAG_PATTERN);
   if (!subjects.length) return fallback;
-  const selected = env.MODEL || "auto";
-  const order = selected === "auto" ? (env.MODELS || "").split(/[,\s]+/) : [selected];
-  const openrouter = !env.OPENCODE_CLIENT_ID && !!env.OPENROUTER_API_KEY?.trim();
-  const routes = openrouter ? ["openrouter/auto"] : [...new Set(order.filter(Boolean))].slice(0, 5);
-  const key = openrouter ? env.OPENROUTER_API_KEY.trim() : routes.length && await credential(env).catch(error => {
-    const reason = /^(?:(GitHub|Console) HTTP \d{3}|missing id-token permission)$/.test(error.message)
-      ? error.message : "exchange failed";
-    console.warn("beta-notes: OIDC " + reason);
-  });
-  if (!routes.length) console.warn("beta-notes: no models configured");
-  else if (key) {
-    for (const [index, route] of routes.entries()) {
-      const name = route.split("/").slice(1).join("/");
-      const label = "route " + (index + 1) + (/^[a-zA-Z0-9_.:/-]{1,180}$/.test(name) ? " (" + name + ")" : "");
+  const client = await inference(env);
+  if (client) {
+    for (const [index, route] of client.routes.entries()) {
+      const label = `route ${index + 1}` + (route ? ` (${route.model})` : "");
       try {
-        const lines = await generate(route, key, env.APP, subjects, openrouter);
+        if (!route) throw new Error("invalid route");
+        const lines = await generate(route, client.key, env.APP, subjects);
         if (!lines.length) return fallback;
         const text = fit(lines, limit);
         if (!text) throw new Error("invalid notes");
         console.log("beta-notes: selected " + label);
-        return { source: openrouter ? "openrouter" : "opencode", text };
+        return { source: client.source, text };
       } catch (error) {
         const reason = /^(HTTP \d{3}|invalid route|invalid notes|empty response|unexpected format|incomplete response)$/.test(error.message) ? error.message :
           error.name === "TimeoutError" ? "timeout" : error instanceof SyntaxError ? "invalid JSON" : "request or response failed";
         console.warn("beta-notes: " + label + ": " + reason);
       }
     }
-  } else if (!env.OPENCODE_CLIENT_ID) console.warn("beta-notes: no OpenCode key");
+  }
   const text = fit(subjects, limit);
   return text ? { source: "titles", text } : fallback;
 }
