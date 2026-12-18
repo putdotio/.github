@@ -67,12 +67,19 @@ function parseNotes(content) {
   return bullets.map(clean);
 }
 
-async function generate(route, key, app, subjects) {
+function consoleRoute(route) {
   const match = /^(messages:)?(opencode|conn_[A-Za-z0-9_-]+)\/([A-Za-z0-9][A-Za-z0-9_.:-]*(?:\/[A-Za-z0-9][A-Za-z0-9_.:-]*)*)$/.exec(route);
   if (!match || route.length > 180) throw new Error("invalid route");
   const [, messages, provider, model] = match;
   const path = provider === "opencode" ? (messages ? "anthropic/v1" : "openai/v1") : "custom/" + provider;
   const endpoint = messages ? "/messages" : "/chat/completions";
+  return { url: "https://opencode.ai/inference/" + path + endpoint, messages, model };
+}
+
+async function generate(route, key, app, subjects, openrouter) {
+  const { url, messages, model } = openrouter
+    ? { url: "https://openrouter.ai/api/v1/chat/completions", model: "openrouter/auto" }
+    : consoleRoute(route);
   const system = readFileSync(new URL("prompt.md", import.meta.url), "utf8");
   const user = { role: "user", content: JSON.stringify({ app, subjects }) };
   const headers = { Authorization: "Bearer " + key, "Content-Type": "application/json" };
@@ -85,7 +92,8 @@ async function generate(route, key, app, subjects) {
     body.messages = [{ role: "system", content: system }, user];
     if (/^(deepseek-v4\.1-flash|gemma4:31b)$/.test(model)) body.reasoning_effort = "none";
   }
-  const response = await fetch("https://opencode.ai/inference/" + path + endpoint, {
+  if (openrouter) body.provider = { allow_fallbacks: false, data_collection: "deny" };
+  const response = await fetch(url, {
     method: "POST", redirect: "error", signal: AbortSignal.timeout(25000),
     headers, body: JSON.stringify(body),
   });
@@ -140,8 +148,9 @@ export async function notes(env, range = changes) {
   if (!subjects.length) return fallback;
   const selected = env.MODEL || "auto";
   const order = selected === "auto" ? (env.MODELS || "").split(/[,\s]+/) : [selected];
-  const routes = [...new Set(order.filter(Boolean))].slice(0, 5);
-  const key = routes.length && await credential(env).catch(error => {
+  const openrouter = !env.OPENCODE_CLIENT_ID && !!env.OPENROUTER_API_KEY?.trim();
+  const routes = openrouter ? ["openrouter/auto"] : [...new Set(order.filter(Boolean))].slice(0, 5);
+  const key = openrouter ? env.OPENROUTER_API_KEY.trim() : routes.length && await credential(env).catch(error => {
     const reason = /^(?:(GitHub|Console) HTTP \d{3}|missing id-token permission)$/.test(error.message)
       ? error.message : "exchange failed";
     console.warn("beta-notes: OIDC " + reason);
@@ -152,12 +161,12 @@ export async function notes(env, range = changes) {
       const name = route.split("/").slice(1).join("/");
       const label = "route " + (index + 1) + (/^[a-zA-Z0-9_.:/-]{1,180}$/.test(name) ? " (" + name + ")" : "");
       try {
-        const lines = await generate(route, key, env.APP, subjects);
+        const lines = await generate(route, key, env.APP, subjects, openrouter);
         if (!lines.length) return fallback;
         const text = fit(lines, limit);
         if (!text) throw new Error("invalid notes");
         console.log("beta-notes: selected " + label);
-        return { source: "opencode", text };
+        return { source: openrouter ? "openrouter" : "opencode", text };
       } catch (error) {
         const reason = /^(HTTP \d{3}|invalid route|invalid notes|empty response|unexpected format|incomplete response)$/.test(error.message) ? error.message :
           error.name === "TimeoutError" ? "timeout" : error instanceof SyntaxError ? "invalid JSON" : "request or response failed";

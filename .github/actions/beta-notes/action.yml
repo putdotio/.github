@@ -26,6 +26,10 @@ inputs:
     description: Notes when there is nothing to say.
     required: false
     default: Bug fixes and improvements.
+  openrouter-api-key:
+    description: Dedicated inference key from a BYOK-only workspace. Use without Console inputs.
+    required: false
+    default: ""
   model:
     description: auto or a single provider/model route.
     required: false
@@ -47,7 +51,7 @@ outputs:
     description: Notes for testers.
     value: ${{ steps.write.outputs.notes }}
   source:
-    description: manual, opencode, titles, or fallback.
+    description: manual, openrouter, opencode, titles, or fallback.
     value: ${{ steps.write.outputs.source }}
 runs:
   using: composite
@@ -63,6 +67,7 @@ runs:
         FALLBACK: ${{ inputs.fallback }}
         MODEL: ${{ inputs.model }}
         MODELS: ${{ inputs.models }}
+        OPENROUTER_API_KEY: ${{ inputs.openrouter-api-key }}
         OPENCODE_CLIENT_ID: ${{ inputs.opencode-client-id }}
         OPENCODE_API_KEY: ${{ inputs.opencode-api-key }}
       run: node "$GITHUB_ACTION_PATH/notes.mjs"

@@ -122,6 +122,32 @@ test("OIDC failures cannot fall through to a static key or block delivery", asyn
 const chat = (content, finish_reason = "stop") =>
   Response.json({ choices: [{ finish_reason, message: { content } }] });
 
+test("OpenRouter uses one fixed endpoint and falls back to titles on failure", async t => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    calls.push([url, init.redirect, init.headers.Authorization, JSON.parse(init.body)]);
+    return calls.length === 1 ? chat("- Keep captions") : new Response(null, { status: 429 });
+  });
+  const config = { ...env, OPENROUTER_API_KEY: "dedicated" };
+  assert.deepEqual(await notes(config, range), { source: "openrouter", text: "- Keep captions" });
+  assert.equal((await notes(config, range)).source, "titles");
+  assert.equal(calls.length, 2);
+  for (const [url, redirect, auth, body] of calls) {
+    assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
+    assert.equal(redirect, "error");
+    assert.equal(auth, "Bearer dedicated");
+    assert.equal(body.model, "openrouter/auto");
+    assert.deepEqual(body.provider, { allow_fallbacks: false, data_collection: "deny" });
+  }
+});
+
+test("failed OIDC cannot fall through to OpenRouter", async t => {
+  const request = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 403 }));
+  assert.equal((await notes({ ...oidc, OPENROUTER_API_KEY: "dedicated" }, range)).source, "titles");
+  assert.equal(request.mock.callCount(), 1);
+  assert.equal(new URL(request.mock.calls[0].arguments[0]).hostname, "example.org");
+});
+
 test("accept complete bulleted text or fenced JSON without publishing wrappers", async t => {
   const outputs = ["- Keep captions.\n• Resume playback", "```json\n{\"bullets\":[\"Keep captions\",\"Resume playback\"]}\n```"];
   t.mock.method(globalThis, "fetch", async () => chat(outputs.shift()));

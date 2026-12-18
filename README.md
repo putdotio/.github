@@ -108,6 +108,15 @@ It runs offline, so web links are not checked. Mark vendored paths
 `notes` or summarizes filtered feature, fix and performance titles since `base`
 or the last matching tag. Use Node 22 or later on a trusted branch.
 
+For OpenRouter, use a `beta-notes` environment restricted to `main`. Store a
+dedicated inference key from a BYOK-only workspace as `OPENROUTER_API_KEY`.
+Pass `openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}` and omit the
+Console inputs and `id-token` permission. The action sends filtered titles
+to `openrouter/auto` once. On failure it uses the titles directly.
+
+For Console OIDC, use the following configuration. An OIDC client ID takes
+precedence over static keys, including when the exchange fails.
+
 ```yaml
 permissions:
   contents: read
