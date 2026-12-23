@@ -2,8 +2,8 @@
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "devDependencies": {
-    "oxfmt": "0.83.0",
-    "renovate": "45.44.5",
+    "oxfmt": "0.84.0",
+    "renovate": "45.47.6",
     "yaml": "2.9.1"
   }
 }
