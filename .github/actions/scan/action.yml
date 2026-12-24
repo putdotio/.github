@@ -1,11 +1,7 @@
 name: Scan
 description: >-
-  Secret and workflow scan, run as the last steps of a caller's existing
-  verify job. On pull_request it scans the range from the base branch, on push
-  the pushed range, on workflow_dispatch full history; every other event
-  passes through. Gitleaks runs on private repositories. Actionlint and Zizmor
-  run when the range changes workflows, action metadata, or their
-  configuration.
+  Secret and workflow scan by the uinaf scan action, run as the last steps of
+  a caller's existing verify job.
 inputs:
   gitleaks:
     description: >-
@@ -29,7 +25,7 @@ runs:
   using: composite
   steps:
     - name: Scan
-      uses: uinaf/.github/.github/actions/scan@e722ddfde59371b9670dd6d70eec8fe2a8b7a724 # v4.3.2
+      uses: uinaf/.github/.github/actions/scan@1bb8c8ed265917673a95294cd6b4bf0fa3f1bf2c # v4.3.3
       with:
         gitleaks: ${{ inputs.gitleaks }}
         zizmor-args: ${{ inputs.zizmor-args }}
