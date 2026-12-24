@@ -57,8 +57,10 @@ release:
 
 ## actions/scan
 
-[`actions/scan`](.github/actions/scan/action.yml) scans secrets and workflows
-as the last steps of the caller's existing `verify` job, after its checkout:
+[`actions/scan`](.github/actions/scan/action.yml) runs the
+[uinaf scan action](https://github.com/uinaf/.github/tree/main/.github/actions/scan),
+which owns the scanners and their versions. It scans secrets and workflows as
+the last steps of the caller's existing `verify` job, after its checkout:
 
 ```yaml
 concurrency:
@@ -73,9 +75,11 @@ jobs:
         uses: putdotio/.github/.github/actions/scan@<commit> # vX.Y.Z
 ```
 
-It scans only on `push` and `workflow_dispatch`, so the caller's `verify`
-workflow needs both triggers. Keep the per-run concurrency group: a shared push
-group cancels a queued push run and leaves its range unscanned.
+It scans a pull request against its base, a push over its pushed range, and a
+`workflow_dispatch` over full history, so the caller's `verify` workflow needs
+all three triggers. A read-only `GITHUB_TOKEN` is enough, which covers pull
+requests from forks. Keep the per-run concurrency group: a shared push group
+cancels a queued push run and leaves its range unscanned.
 
 That group does not serialize release, publish, or deploy jobs in the same
 workflow. Give each a job-level `release-${{ github.repository }}-main` group
@@ -256,15 +260,16 @@ and run `node --test .github/actions/slack/slack.test.mjs`. The test replaces
 
 ## Pinned versions
 
-Each scanner and linter runs at one pinned version on every runner: an image
-digest on Linux, a sha256-checked release archive on macOS.
+`actions/links` runs one pinned lychee version on every runner: an image digest
+on Linux, a sha256-checked release archive on macOS. Renovate does not update
+these pins, so an upgrade moves them in one commit: the image tag and digest,
+and the release tag and each macOS asset's sha256
+(`gh release view <tag> -R <owner>/<repo> --json assets` lists them).
+`mise run verify` fails when they name different versions.
 
-Renovate does not update these pins, so an upgrade moves every pin of the tool
-in one commit: the image tag and digest, and the release tag and each macOS
-asset's sha256 (`gh release view <tag> -R <owner>/<repo> --json assets` lists
-them). pyflakes publishes no release archives, so its pin is the commit its tag
-names (`git ls-remote https://github.com/PyCQA/pyflakes 'refs/tags/<tag>^{}'`).
-`mise run verify` fails when one tool's pins name different versions.
+Renovate moves the uinaf scan pin in
+[`actions/scan`](.github/actions/scan/action.yml). Callers get it with the next
+release here.
 
 ## Verify
 
