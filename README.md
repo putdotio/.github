@@ -89,7 +89,7 @@ as [`frontend-release-npm.yml`](#frontend-release-npmyml) does. Without
 because `main` moved on.
 
 - A repository on non-GitHub runner labels lists them in
-  `.github/actionlint.yaml`.
+  `.github/arbitre.yaml`.
 - Dispatch once after a scanner upgrade; a dispatch scans full history.
 
 ## actions/links

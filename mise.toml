@@ -1,5 +1,5 @@
 [tools]
-actionlint = "1.7.12"
+"github:jdx/arbitre" = "3.1.0"
 "pipx:zizmor" = "1.33.1"
 
 [tasks.verify-pins]
@@ -18,7 +18,7 @@ depends = ["verify-pins"]
 sources = [".github/**/*.yml", ".github/actions/{slack,notify,beta-notes}/*.mjs", "**/*.md", "renovate*.json"]
 run = '''
 node --test .github/actions/beta-notes/*.test.mjs .github/actions/slack/*.test.mjs .github/actions/notify/*.test.mjs
-actionlint
+arbitre
 token="${GH_TOKEN:-$(gh auth token)}" || exit 1
 GH_TOKEN="$token" zizmor .github/workflows .github/actions
 pnpm exec renovate-config-validator --strict renovate-config.json renovate-vite-plus.json renovate.json
