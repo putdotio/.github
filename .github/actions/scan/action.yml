@@ -25,7 +25,7 @@ runs:
   using: composite
   steps:
     - name: Scan
-      uses: uinaf/.github/.github/actions/scan@b1d7cc97216b9a82a340a63c0d33792ccd8108db # v4.5.0
+      uses: uinaf/.github/.github/actions/scan@82afc821f81e1d022a4e71f7eefe702917242687 # v4.13.1
       with:
         gitleaks: ${{ inputs.gitleaks }}
         zizmor-args: ${{ inputs.zizmor-args }}
