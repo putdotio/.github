@@ -37,8 +37,9 @@ the base preset.
 
 Publishes an npm package with semantic-release and npm trusted publishing. The
 caller keeps its own verify job, workflow filename (npm's trusted publisher
-checks it), `.releaserc.json`, and `release` Environment with the variable
-`PUTIO_CI_APP_CLIENT_ID` and the secret `PUTIO_CI_APP_PRIVATE_KEY`.
+checks it), and semantic-release configuration. Use `.releaserc.json` or
+the `release` field in `package.json`. In the caller's `release` Environment,
+set the variable `PUTIO_CI_APP_CLIENT_ID` and the secret `PUTIO_CI_APP_PRIVATE_KEY`.
 The default plugins write `package.json` back to `main` as `putio-ci[bot]`, so
 that App stays a bypass actor on the caller's default-branch ruleset. npm
 trusted publishing supports GitHub-hosted runners only.
@@ -281,3 +282,7 @@ mise run verify
 `pnpm exec oxfmt '**/*.md'` fixes Markdown formatting. CI runs the same task
 and `actions/links` and `actions/scan`
 ([`verify.yml`](.github/workflows/verify.yml)).
+
+## License
+
+[MIT](LICENSE)
