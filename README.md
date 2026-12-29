@@ -33,27 +33,27 @@ Vite+ repositories with explicit Vitest or `@vitest/*` pins extend
 ([`renovate-vite-plus.json`](renovate-vite-plus.json)). Standalone Vitest keeps
 the base preset.
 
-## frontend-release-npm.yml
+## Publishing npm packages
 
-Publishes an npm package with semantic-release and npm trusted publishing. The
-caller keeps its own verify job, workflow filename (npm's trusted publisher
-checks it), and semantic-release configuration. Use `.releaserc.json` or
-the `release` field in `package.json`. In the caller's `release` Environment,
-set the variable `PUTIO_CI_APP_CLIENT_ID` and the secret `PUTIO_CI_APP_PRIVATE_KEY`.
-The default plugins write `package.json` back to `main` as `putio-ci[bot]`, so
-that App stays a bypass actor on the caller's default-branch ruleset. npm
-trusted publishing supports GitHub-hosted runners only.
+Each package calls the [Wax publisher](https://github.com/uinaf/.github/blob/v6.3.1/.github/workflows/publish-npm.yml)
+directly from `ci.yml` after its verification jobs pass. The
+[put.io grants](release/npm-authority.json) authorize each repository and
+package. Keep the caller's `ci.yml` and `release` environment registered with
+npm for trusted publishing.
+
+Wax uses Git tags and Conventional Commits to choose the version. Keep
+`0.0.0` in `package.json` and define the release track in `wax.json`.
+The publisher stamps the version during packaging, writes tags and releases
+with `GITHUB_TOKEN`, and publishes to npm with OIDC.
 
 ```yaml
 release:
   if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip ci]')
   needs: [verify]
   permissions:
-    contents: read
+    contents: write
     id-token: write
-  uses: putdotio/.github/.github/workflows/frontend-release-npm.yml@<commit> # vX.Y.Z
-  secrets:
-    PUTIO_CI_APP_PRIVATE_KEY: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
+  uses: uinaf/.github/.github/workflows/publish-npm.yml@cc5e4b8544b8c7aa46b29228c2800800142a97bf # v6.3.1
 ```
 
 ## actions/scan
@@ -83,9 +83,9 @@ requests from forks. Keep the per-run concurrency group: a shared push group
 cancels a queued push run and leaves its range unscanned.
 
 That group does not serialize release, publish, or deploy jobs in the same
-workflow. Give each a job-level `release-${{ github.repository }}-main` group
-with `cancel-in-progress: false` and `queue: max`, and check out `github.sha`,
-as [`frontend-release-npm.yml`](#frontend-release-npmyml) does. Without
+workflow. The [npm publisher](#publishing-npm-packages) serializes its own
+runs. For other jobs, use a job-level `release-${{ github.repository }}-main`
+group with `cancel-in-progress: false` and `queue: max`, and check out `github.sha`. Without
 `queue: max`, a late older release replaces a newer pending one, then skips
 because `main` moved on.
 
