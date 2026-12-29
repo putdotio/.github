@@ -14,6 +14,20 @@
       "target": "",
       "targetId": 0,
       "path": ""
+    },
+    {
+      "repo": "putdotio/putio-sockjs",
+      "repositoryId": 249809967,
+      "track": "stable",
+      "workflow": "ci.yml",
+      "event": "push",
+      "signer": "uinaf/.github/.github/workflows/publish-npm.yml",
+      "operation": "npm",
+      "package": "@putdotio/socket-client",
+      "destination": "",
+      "target": "",
+      "targetId": 0,
+      "path": ""
     }
   ]
 }
