@@ -1,5 +1,5 @@
 [tools]
-"github:jdx/arbitre" = "3.1.0"
+"github:jdx/arbitre" = "3.2.0"
 "pipx:zizmor" = "1.33.1"
 
 [tasks.verify-pins]
