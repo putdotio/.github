@@ -56,6 +56,20 @@
       "target": "",
       "targetId": 0,
       "path": ""
+    },
+    {
+      "repo": "putdotio/putio-design",
+      "repositoryId": 1184770978,
+      "track": "stable",
+      "workflow": "ci.yml",
+      "event": "push",
+      "signer": "uinaf/.github/.github/workflows/publish-npm.yml",
+      "operation": "npm",
+      "package": "@putdotio/design",
+      "destination": "",
+      "target": "",
+      "targetId": 0,
+      "path": ""
     }
   ]
 }
