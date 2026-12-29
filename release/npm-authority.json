@@ -70,6 +70,20 @@
       "target": "",
       "targetId": 0,
       "path": ""
+    },
+    {
+      "repo": "putdotio/putio-sdk-typescript",
+      "repositoryId": 175506782,
+      "track": "stable",
+      "workflow": "ci.yml",
+      "event": "push",
+      "signer": "uinaf/.github/.github/workflows/publish-npm.yml",
+      "operation": "npm",
+      "package": "@putdotio/sdk",
+      "destination": "",
+      "target": "",
+      "targetId": 0,
+      "path": ""
     }
   ]
 }
