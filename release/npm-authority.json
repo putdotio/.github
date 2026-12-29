@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "grants": [
+    {
+      "repo": "putdotio/pas-js",
+      "repositoryId": 147197277,
+      "track": "stable",
+      "workflow": "ci.yml",
+      "event": "push",
+      "signer": "uinaf/.github/.github/workflows/publish-npm.yml",
+      "operation": "npm",
+      "package": "@putdotio/pas-js",
+      "destination": "",
+      "target": "",
+      "targetId": 0,
+      "path": ""
+    }
+  ]
+}
