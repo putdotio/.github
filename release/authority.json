@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "grants": [
+    {
+      "repo": "putdotio/putio-cli",
+      "repositoryId": 1184589009,
+      "track": "stable",
+      "workflow": "ci.yml",
+      "event": "push",
+      "signer": "putdotio/putio-cli/.github/workflows/ci.yml",
+      "operation": "publish",
+      "package": "",
+      "destination": "",
+      "target": "",
+      "targetId": 0,
+      "path": ""
+    },
+    {
+      "repo": "putdotio/putio-cli",
+      "repositoryId": 1184589009,
+      "track": "stable",
+      "workflow": "ci.yml",
+      "event": "push",
+      "signer": "uinaf/.github/.github/workflows/publish-npm.yml",
+      "operation": "npm",
+      "package": "@putdotio/cli",
+      "destination": "",
+      "target": "",
+      "targetId": 0,
+      "path": ""
+    },
+    {
+      "repo": "putdotio/putio-cli",
+      "repositoryId": 1184589009,
+      "track": "stable",
+      "workflow": "ci.yml",
+      "event": "push",
+      "signer": "putdotio/putio-cli/.github/workflows/ci.yml",
+      "operation": "formula",
+      "package": "",
+      "destination": "tap",
+      "target": "putdotio/homebrew-tap",
+      "targetId": 1184762477,
+      "path": "Formula/putio-cli.rb"
+    }
+  ]
+}
