@@ -2,62 +2,49 @@ name: Release
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
 
 permissions: {}
 
+concurrency:
+  group: release-${{ github.repository }}-main
+  cancel-in-progress: false
+  queue: max
+
 jobs:
-  release:
-    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
-    runs-on: ubuntu-26.04-arm
-    timeout-minutes: 10
-    environment:
-      name: release
-      deployment: false
-    concurrency:
-      group: release-${{ github.repository }}-main
-      cancel-in-progress: false
-      queue: max
+  plan:
+    if: github.repository == 'putdotio/.github' && !contains(github.event.head_commit.message, '[skip ci]')
     permissions:
       contents: read
+    uses: uinaf/.github/.github/workflows/plan-track.yml@dbfa30ef2008cfd7a2673e706d409c55463f8b33 # v6.6.0
+
+  publish:
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    permissions:
+      actions: read
+      attestations: read
+      contents: write
+    uses: uinaf/.github/.github/workflows/publish-track.yml@dbfa30ef2008cfd7a2673e706d409c55463f8b33 # v6.6.0
+    with:
+      policy: ${{ needs.plan.outputs.policy }}
+      notes-id: ${{ needs.plan.outputs.notes-id }}
+      binding: ${{ needs.plan.outputs.binding }}
+
+  verify:
+    needs: [plan, publish]
+    if: needs.publish.outputs.state == 'complete'
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      attestations: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-      - name: Create release bot token
-        id: release-bot
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: ${{ github.event.repository.name }}
-          permission-contents: write
-      - name: Authorize tag writes
+      - name: Verify the signed release points to this commit
         env:
-          GH_TOKEN: ${{ steps.release-bot.outputs.token }}
-        run: gh auth setup-git
-      - id: release
-        uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
-        with:
-          semantic_version: 26.0.3
-          extra_plugins: |
-            @semantic-release/commit-analyzer@13.0.1
-            @semantic-release/release-notes-generator@14.1.1
-            @semantic-release/github@12.0.8
-            conventional-changelog-conventionalcommits@9.3.1
-        env:
-          GITHUB_TOKEN: ${{ steps.release-bot.outputs.token }}
-          GH_TOKEN: ${{ steps.release-bot.outputs.token }}
-      - name: Verify immutable release
-        if: steps.release.outputs.new_release_published == 'true'
-        env:
-          GH_TOKEN: ${{ steps.release-bot.outputs.token }}
-          RELEASE_TAG: ${{ steps.release.outputs.new_release_git_tag }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.plan.outputs.version }}
         run: |
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq .immutable)" = true
+          gh release verify "$TAG" -R "$GITHUB_REPOSITORY" --format json |
+            jq -e --arg sha "$GITHUB_SHA" --arg uri "pkg:github/$GITHUB_REPOSITORY@$TAG" \
+              'any(.verificationResult.statement.subject[]; .uri == $uri and .digest.sha1 == $sha)'

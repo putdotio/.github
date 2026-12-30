@@ -10,9 +10,11 @@ The one community-health fallback is [`SECURITY.md`](SECURITY.md): GitHub
 shows it for every put.io repository, public or private, that has no
 `SECURITY.md` of its own.
 
-Every push to `main` with a releasable Conventional Commit tags a release
-([`release.yml`](.github/workflows/release.yml)). Callers pin a workflow or
-action to that release's commit with the tag as the version comment, and
+On pushes to `main`, [Wax](wax.json) plans a release from Conventional Commits
+since the last immutable release. [The release workflow](.github/workflows/release.yml)
+uses the repository token to publish the tag and notes. The shared workflow
+holds the grant because this repository cannot authorize itself.
+Callers pin the release commit and include the tag in a version comment.
 Renovate moves the pin. Removing an input, adding a required input, renaming
 an output, or changing a default that alters caller behavior ships as a major.
 
