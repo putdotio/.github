@@ -56,6 +56,20 @@
       "target": "",
       "targetId": 0,
       "path": ""
+    },
+    {
+      "repo": "putdotio/putio-sdk-swift",
+      "repositoryId": 175495270,
+      "track": "stable",
+      "workflow": "ci.yml",
+      "event": "push",
+      "signer": "putdotio/putio-sdk-swift/.github/workflows/ci.yml",
+      "operation": "publish",
+      "package": "",
+      "destination": "",
+      "target": "",
+      "targetId": 0,
+      "path": ""
     }
   ]
 }
