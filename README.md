@@ -18,6 +18,17 @@ Callers pin the release commit and include the tag in a version comment.
 Renovate moves the pin. Removing an input, adding a required input, renaming
 an output, or changing a default that alters caller behavior ships as a major.
 
+## Checking Wax release grants
+
+Run `node release/check-grants.mjs ..` to compare [release grants](release/authority.json)
+with `wax.json` in sibling checkouts. Omit `..` to read public default branches,
+as Verify does on pull requests. That comparison is advisory: a grant can land
+before its caller. A public 404 or missing track produces a skip warning.
+
+Tracks without assets use `empty` and a blank signer. Tracks with assets use
+`publish` and the caller workflow as signer. The check ignores npm and formula
+grants. Run `node --test release/check-grants.test.mjs` for offline examples.
+
 ## Renovate
 
 [`renovate-config.json`](renovate-config.json) is the shared dependency-update
