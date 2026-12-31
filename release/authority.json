@@ -84,6 +84,20 @@
       "target": "",
       "targetId": 0,
       "path": ""
+    },
+    {
+      "repo": "putdotio/go-putio",
+      "repositoryId": 79237611,
+      "track": "stable",
+      "workflow": "ci.yml",
+      "event": "push",
+      "signer": "",
+      "operation": "empty",
+      "package": "",
+      "destination": "",
+      "target": "",
+      "targetId": 0,
+      "path": ""
     }
   ]
 }
