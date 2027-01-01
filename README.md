@@ -12,6 +12,7 @@ shows it for every put.io repository, public or private, that has no
 
 On pushes to `main`, [Wax](wax.json) plans a release from Conventional Commits
 since the last immutable release. [The release workflow](.github/workflows/release.yml)
+runs [Verify](.github/workflows/verify.yml) on that commit. If Verify passes, it
 uses the repository token to publish the tag and notes. The shared workflow
 holds the grant because this repository cannot authorize itself.
 Callers pin the release commit and include the tag in a version comment.

@@ -2,10 +2,9 @@ name: Verify
 
 on:
   pull_request:
-  push:
-    branches:
-      - main
   workflow_dispatch:
+  # The release runs it on its own commit.
+  workflow_call:
 
 permissions: {}
 
