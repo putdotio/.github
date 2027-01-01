@@ -18,8 +18,15 @@ jobs:
       contents: read
     uses: uinaf/.github/.github/workflows/plan-track.yml@dbfa30ef2008cfd7a2673e706d409c55463f8b33 # v6.6.0
 
-  publish:
+  checks:
     needs: plan
+    if: needs.plan.outputs.version != ''
+    permissions:
+      contents: read
+    uses: $/.github/workflows/verify.yml
+
+  publish:
+    needs: [plan, checks]
     if: needs.plan.outputs.version != ''
     permissions:
       actions: read
