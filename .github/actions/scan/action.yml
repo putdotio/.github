@@ -1,7 +1,8 @@
 name: Scan
 description: >-
   Secret and workflow scan by the uinaf scan action, run as the last steps of
-  a caller's existing verify job.
+  a caller's existing verify job. It also fails when CI does another of our
+  repositories' work.
 inputs:
   gitleaks:
     description: >-
@@ -25,7 +26,7 @@ runs:
   using: composite
   steps:
     - name: Scan
-      uses: uinaf/.github/.github/actions/scan@298e43ad0ae5538a837fde2d30486e6906e8fb0d # v4.30.0
+      uses: uinaf/.github/.github/actions/scan@a1933ca6522773e0e8c030c00a10f2324b91e792 # v7.1.0
       with:
         gitleaks: ${{ inputs.gitleaks }}
         zizmor-args: ${{ inputs.zizmor-args }}

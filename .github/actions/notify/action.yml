@@ -49,7 +49,7 @@ runs:
         STAGE: ${{ inputs.stage }}
       run: node "$GITHUB_ACTION_PATH/message.mjs"
     - id: send
-      uses: putdotio/.github/.github/actions/slack@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+      uses: putdotio/.github/.github/actions/slack@c64fab881752c3044928905643b8258e6fe8cc4b # v7.0.1
       with:
         bot-token: ${{ inputs.bot-token }}
         channel-id: ${{ inputs.channel-id }}

@@ -67,7 +67,7 @@ release:
   permissions:
     contents: write
     id-token: write
-  uses: uinaf/.github/.github/workflows/publish-npm.yml@cc5e4b8544b8c7aa46b29228c2800800142a97bf # v6.3.1
+  uses: uinaf/.github/.github/workflows/publish-npm.yml@a1933ca6522773e0e8c030c00a10f2324b91e792 # v7.1.0
 ```
 
 ## actions/scan
@@ -89,6 +89,10 @@ jobs:
       - if: ${{ !cancelled() }}
         uses: putdotio/.github/.github/actions/scan@<commit> # vX.Y.Z
 ```
+
+It also fails when CI does another of our repositories' work. A real exception
+is one line with a reason in
+[`.github/cross-repo.txt`](https://github.com/uinaf/.github#cross-repository-work).
 
 It scans a pull request against its base, a push over its pushed range, and a
 `workflow_dispatch` over full history, so the caller's `verify` workflow needs
