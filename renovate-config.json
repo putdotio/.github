@@ -2,5 +2,21 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "put.io shared Renovate policy with Renovate-managed automerge.",
   "extends": ["github>uinaf/.github:renovate-config"],
-  "platformAutomerge": false
+  "platformAutomerge": false,
+  "packageRules": [
+    {
+      "description": "Maven Central rate-limits the addresses Renovate runs from, so look Maven packages up in Google's repository and its public copy of Central. This replaces the repositories in the build files.",
+      "matchDatasources": ["maven"],
+      "registryUrls": [
+        "https://dl.google.com/android/maven2/",
+        "https://maven-central.storage-download.googleapis.com/maven2/"
+      ]
+    },
+    {
+      "description": "Gradle plugins published only to the plugin portal. Keep the portal out of the rule above: it redirects packages it does not host to Maven Central.",
+      "matchDatasources": ["maven"],
+      "matchPackageNames": ["com.github.triplet.play**", "com.mikepenz.aboutlibraries.plugin**"],
+      "registryUrls": ["https://plugins.gradle.org/m2/"]
+    }
+  ]
 }
