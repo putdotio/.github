@@ -1,4 +1,10 @@
-# putdotio/.github
+<div align="center">
+  <p>
+    <img src="assets/icon.png" width="72" alt="put.io Boncuk logo">
+  </p>
+
+  <h1>putdotio/.github</h1>
+</div>
 
 Reusable GitHub Actions workflows and composite actions for put.io
 repositories. A workflow or action applies to a repository only once it
