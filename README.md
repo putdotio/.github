@@ -1,14 +1,22 @@
-# putdotio/.github
+<div align="center">
+  <p>
+    <img src="assets/icon.png" width="72" alt="put.io Boncuk logo">
+  </p>
 
-Reusable GitHub Actions workflows and composite actions for put.io
-repositories. A workflow or action applies to a repository only once it
-commits a caller. Reusable workflows must live in `.github/workflows/`, so each
-team's workflows carry its name as a prefix; the actions in `.github/actions/`
-are team-neutral.
+  <h1>putdotio/.github</h1>
 
-The one community-health fallback is [`SECURITY.md`](SECURITY.md): GitHub
-shows it for every put.io repository, public or private, that has no
+  <p>Shared GitHub Actions and workflows for put.io repositories.</p>
+</div>
+
+## How it works
+
+Repositories opt in by calling an action or workflow. Prefix team workflows
+with the team name. Keep shared actions in `.github/actions/`.
+
+GitHub uses [the shared security policy](SECURITY.md) when a repository has no
 `SECURITY.md` of its own.
+
+## Releases
 
 On pushes to `main`, [Wax](wax.json) plans a release from Conventional Commits
 since the last immutable release. [The release workflow](.github/workflows/release.yml)
